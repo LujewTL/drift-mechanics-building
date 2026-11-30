@@ -15,7 +15,9 @@ const ROOF=[[-1.27,1.0],[-1.05,1.13],[-.62,1.36],[-.2,1.415],[.25,1.405],[.55,1.
 const ARCH_R=.445,ARCH_Y=WHEEL_R+.035;
 // Lofts closed cross-sections (from section(s) -> half outline bottom-centre..top-centre as [x,y]) along s, with end caps.
 function loft(s0,s1,n,section){
- const rows=[];for(let i=0;i<=n;i++){const s=s0+(s1-s0)*i/n,h=section(s),ring=h.concat(h.slice(1,-1).reverse().map(([x,y])=>[-x,y]));rows.push({s,ring});}
+ // Mirror every point that is off the centre line (x = 0), so open half outlines (the roof skin starts at the side)
+ // come out symmetrical too (owner 2026-11-30: the roof panel used to miss its left edge).
+ const rows=[];for(let i=0;i<=n;i++){const s=s0+(s1-s0)*i/n,h=section(s),ring=h.concat(h.slice().reverse().filter(([x])=>Math.abs(x)>1e-9).map(([x,y])=>[-x,y]));rows.push({s,ring});}
  const M=rows[0].ring.length,pos=[],idx=[];
  rows.forEach(r=>r.ring.forEach(([x,y])=>pos.push(x,y,-r.s)));
  for(let i=0;i<n;i++)for(let j=0;j<M;j++){const a=i*M+j,b=i*M+(j+1)%M,c=a+M,d=b+M;idx.push(a,c,b,b,c,d);}

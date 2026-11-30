@@ -7,9 +7,13 @@ import {makeCar,AXLE_REAR,TRACK} from './car.js';
 import {Smoke,Skids,Sparks} from './fx.js';
 import {CarAudio} from './audio.js';
 import {DriftScore,levelInfo} from './score.js';
+import {buildTuner,loadDrift} from './tuner.js';
 
 const Q=new URLSearchParams(location.search),DEBUG=Q.has('debug');
 const $=id=>document.getElementById(id);
+// Downshift key: Option on a Mac (owner 2026-11-30), Ctrl elsewhere; Q works everywhere.
+const IS_MAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent),DOWN_KEY=IS_MAC?'AltLeft':'ControlLeft';
+document.querySelectorAll('.downkey').forEach(k=>k.textContent=IS_MAC?'OPTION':'CTRL');
 const STORE='slip-angle-v1';
 const save=(()=>{let s={};try{s=JSON.parse(localStorage.getItem(STORE)||'{}');}catch{}return Object.assign({total:0,best:{},laps:{},color:'#2f45d8',map:'circuit',cam:0,mph:false,muted:false},s);})();
 const persist=()=>{try{localStorage.setItem(STORE,JSON.stringify(save));}catch{}};
@@ -67,19 +71,20 @@ const keys=new Set();let shiftQueue=0;
 const BIND={up:['ArrowUp','KeyW'],down:['ArrowDown','KeyS'],left:['ArrowLeft','KeyA'],right:['ArrowRight','KeyD'],handbrake:['Space']};
 addEventListener('keydown',e=>{
  if(e.target.tagName==='INPUT')return;
- if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
+ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space',DOWN_KEY].includes(e.code))e.preventDefault();
  if(e.repeat){return;}
  keys.add(e.code);tapped.add(e.code);
  if(!started){if(e.code==='Enter')startDriving();return;}
  if(e.code==='Escape'){togglePause();return;}
  if(paused)return;
  if(e.code==='ShiftLeft'||e.code==='KeyE')shiftQueue=1;
- if(e.code==='ControlLeft'||e.code==='KeyQ')shiftQueue=-1;
+ if(e.code===DOWN_KEY||e.code==='KeyQ')shiftQueue=-1;
  if(e.code==='KeyC'){save.cam=(save.cam+1)%CAMS.length;persist();toast(CAMS[save.cam].name);}
  if(e.code==='KeyR')resetCar();
  if(e.code==='KeyM'){save.muted=!save.muted;audio.setMuted(save.muted);persist();toast(save.muted?'SOUND OFF':'SOUND ON');}
  if(e.code==='KeyU'){save.mph=!save.mph;persist();}
  if(e.code==='KeyH')$('help').classList.toggle('show');
+ if(e.code==='KeyT')$('tuner').classList.toggle('show');
 });
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>keys.clear());
@@ -226,6 +231,7 @@ function startDriving(){
  last=performance.now();
 }
 function togglePause(){
+ if(!paused)$('tuner').classList.remove('show');
  if(!started)return;paused=!paused;$('menu').classList.toggle('show',paused);$('drive-btn').textContent=paused?'RESUME':'DRIVE';buildMenu();keys.clear();
 }
 $('drive-btn').onclick=startDriving;
@@ -254,6 +260,7 @@ function frame(now){
 }
 // Title backdrop: show the selected map behind the menu.
 if(Q.get('map')&&LAYOUTS[Q.get('map')])save.map=Q.get('map');
+loadDrift();buildTuner($('tuner'),toast);
 loadMap(save.map);buildMenu();$('menu').classList.add('show');
 requestAnimationFrame(frame);
 

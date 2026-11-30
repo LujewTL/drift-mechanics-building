@@ -7,7 +7,7 @@
   },
   "scripts": {
     "start": "node serve.mjs",
-    "test": "node test/physics-port.mjs && node test/handling.mjs && node test/feel.mjs && node test/layouts.mjs",
+    "test": "node test/physics-port.mjs && node test/drift-bench.mjs && node test/handling.mjs && node test/feel.mjs && node test/layouts.mjs",
     "shots": "node test/shots.mjs",
     "tune": "node test/tune.mjs"
   },
