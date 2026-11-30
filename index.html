@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slip Angle</title>
+<style>
+:root{--accent:#ffb020;--hot:#ff3b30;--panel:rgba(14,16,20,.62);--line:rgba(255,255,255,.14);--font:Bahnschrift,"DIN Alternate","Arial Narrow",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d0f12;color:#fff;font-family:var(--font);user-select:none}
+#game canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .4s}
+#hud.show{opacity:1}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;backdrop-filter:blur(6px)}
+#gauge{position:absolute;right:18px;bottom:14px;width:230px;height:230px}
+#left{position:absolute;left:18px;top:16px;padding:10px 14px;min-width:220px}
+#lvl{font-weight:700;font-size:15px;letter-spacing:.06em;color:var(--accent)}
+.bar{height:6px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden;margin:6px 0 4px}
+.bar i{display:block;height:100%;background:var(--accent);transform-origin:left;transform:scaleX(0);transition:transform .3s}
+.small{font-size:12px;letter-spacing:.05em;color:rgba(255,255,255,.7)}
+.row{display:flex;justify-content:space-between;gap:16px;font-size:13px;letter-spacing:.04em;margin-top:3px}
+.row b{font-weight:700}
+#right{position:absolute;right:18px;top:16px;padding:10px 14px;text-align:right;min-width:200px}
+#map-name{font-weight:700;letter-spacing:.06em;font-size:15px}
+#lap-box{margin-top:6px}
+#chain{position:absolute;left:50%;top:18px;transform:translateX(-50%) scale(.9);text-align:center;opacity:0;transition:opacity .25s,transform .25s}
+#chain.on{opacity:1;transform:translateX(-50%) scale(1)}
+#chain-pts{font-size:54px;font-weight:700;font-style:italic;line-height:1;text-shadow:0 3px 18px rgba(0,0,0,.55)}
+#chain-meta{display:flex;justify-content:center;gap:10px;margin-top:6px;align-items:center}
+#mult{background:var(--accent);color:#16181c;font-weight:700;font-style:italic;padding:2px 10px;border-radius:4px;font-size:20px}
+#angle{font-size:18px;font-weight:700;opacity:.85;min-width:44px}
+#bank{width:220px;height:4px;margin:8px auto 0;background:rgba(255,255,255,.18);border-radius:2px;overflow:hidden}
+#bank-bar{height:100%;background:#fff;transform-origin:left}
+#pops{position:absolute;left:50%;top:128px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px}
+.pop{font-weight:700;font-style:italic;font-size:20px;letter-spacing:.04em;text-shadow:0 2px 10px rgba(0,0,0,.6);animation:pop 1.7s forwards}
+.pop b{color:var(--accent)}
+.pop small{display:block;font-size:13px;font-style:normal;opacity:.8;text-align:center;letter-spacing:.08em}
+.pop.bank{font-size:40px;color:var(--accent);animation:popbig 2.6s forwards}
+.pop.lost{font-size:26px;color:var(--hot);animation:popbig 2.6s forwards}
+.pop.lost b{color:var(--hot)}
+.pop.warn{color:#ffd9a0;font-size:15px}
+@keyframes pop{0%{opacity:0;transform:translateY(8px) scale(.9)}10%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+@keyframes popbig{0%{opacity:0;transform:scale(1.4)}8%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+#toast{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);font-weight:700;letter-spacing:.1em;font-size:18px;padding:8px 18px;opacity:0}
+#toast.show{animation:toast 2s forwards}
+@keyframes toast{0%{opacity:0}10%{opacity:1}80%{opacity:1}100%{opacity:0}}
+#help{position:absolute;left:18px;bottom:16px;padding:12px 16px;font-size:13px;letter-spacing:.04em;line-height:1.75;opacity:0;transition:opacity .4s}
+#help.show{opacity:1}
+kbd{display:inline-block;min-width:22px;padding:0 6px;margin-right:4px;border:1px solid rgba(255,255,255,.35);border-bottom-width:2px;border-radius:4px;text-align:center;font-family:var(--font);font-size:12px;background:rgba(255,255,255,.06)}
+#hint{position:absolute;left:18px;bottom:16px;font-size:12px;opacity:.55;letter-spacing:.05em}
+#menu{position:fixed;inset:0;display:none;align-items:center;justify-content:flex-start;padding-left:6vw;background:linear-gradient(90deg,rgba(8,9,12,.92) 0%,rgba(8,9,12,.7) 45%,rgba(8,9,12,.15) 100%)}
+#menu.show{display:flex}
+#menu-inner{width:min(760px,88vw);display:grid;grid-template-columns:1fr;gap:18px}
+h1{margin:0;font-size:clamp(48px,8vw,96px);font-style:italic;font-weight:700;letter-spacing:-.01em;line-height:.9}
+h1 span{color:var(--accent)}
+.tag{letter-spacing:.3em;font-size:13px;opacity:.75;margin-top:6px}
+h2{margin:6px 0 8px;font-size:13px;letter-spacing:.25em;opacity:.7;font-weight:600}
+#maps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.map-card{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:10px;background:rgba(255,255,255,.05);border:2px solid transparent;transition:border-color .15s,background .15s}
+.map-card:hover{background:rgba(255,255,255,.09)}
+.map-card.sel{border-color:var(--accent);background:rgba(255,176,32,.08)}
+.map-card b{font-size:18px;letter-spacing:.03em}
+.map-card small{font-size:12px;opacity:.7;letter-spacing:.03em;font-family:var(--font)}
+.thumb{height:84px;border-radius:6px;margin-bottom:4px;background-size:cover}
+.t-circuit{background:radial-gradient(ellipse 50% 40% at 50% 55%,transparent 62%,#3b3e43 63% 72%,transparent 73%),linear-gradient(160deg,#5f8a3a,#2f5a2a)}
+.t-city{background:repeating-linear-gradient(0deg,#46494e 0 7px,transparent 7px 28px),repeating-linear-gradient(90deg,#46494e 0 7px,#a9b2bc 7px 28px)}
+.t-skidpad{background:radial-gradient(circle at 30% 50%,transparent 26%,#eee 27% 29%,transparent 30%),radial-gradient(circle at 70% 50%,transparent 26%,#eee 27% 29%,transparent 30%),#4e5155}
+#paints{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{all:unset;cursor:pointer;width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.2);box-shadow:inset 0 -6px 10px rgba(0,0,0,.35)}
+.swatch.sel{border-color:#fff;transform:scale(1.1)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{all:unset;cursor:pointer;padding:12px 28px;border-radius:8px;font-weight:700;letter-spacing:.12em;font-size:15px;background:rgba(255,255,255,.1);border:1px solid var(--line)}
+.btn:hover{background:rgba(255,255,255,.18)}
+.btn.main{background:var(--accent);color:#16181c;font-size:20px;font-style:italic;padding:14px 46px;border:none}
+.btn.main:hover{filter:brightness(1.1)}
+#menu-best{font-size:13px;opacity:.7;letter-spacing:.06em}
+.controls{display:grid;grid-template-columns:repeat(4,auto);gap:4px 18px;font-size:13px;opacity:.85;justify-content:start}
+@media (max-width:760px){#maps{grid-template-columns:1fr}.controls{grid-template-columns:repeat(2,auto)}#gauge{width:170px;height:170px}#chain-pts{font-size:40px}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div id="left" class="panel"><div id="lvl">LVL 1</div><div class="bar"><i id="lvl-bar"></i></div><div class="small" id="lvl-txt">0 / 15k PTS</div>
+  <div class="row"><span>TOTAL</span><b id="total">0</b></div><div class="row"><span>BEST CHAIN</span><b id="best-chain">0</b></div></div>
+ <div id="right" class="panel"><div id="map-name"></div>
+  <div id="lap-box"><div class="row"><span>LAP</span><b id="lap-cur">-:--.---</b></div><div class="row"><span>LAST</span><b id="lap-last">-:--.---</b></div><div class="row"><span>BEST</span><b id="lap-best">-:--.---</b></div></div></div>
+ <div id="chain"><div id="chain-pts">0</div><div id="chain-meta"><span id="mult">×1</span><span id="angle">0°</span></div><div id="bank"><div id="bank-bar"></div></div></div>
+ <div id="pops"></div>
+ <div id="toast" class="panel"></div>
+ <div id="hint">H · controls &nbsp; ESC · menu</div>
+ <div id="help" class="panel">
+  <div><kbd>↑</kbd>/<kbd>W</kbd> throttle &nbsp; <kbd>↓</kbd>/<kbd>S</kbd> brake · reverse</div>
+  <div><kbd>←</kbd><kbd>→</kbd>/<kbd>A</kbd><kbd>D</kbd> steer &nbsp; <kbd>SPACE</kbd> handbrake</div>
+  <div><kbd>SHIFT</kbd>/<kbd>E</kbd> gear up &nbsp; <kbd>CTRL</kbd>/<kbd>Q</kbd> gear down</div>
+  <div><kbd>C</kbd> camera &nbsp; <kbd>R</kbd> reset car &nbsp; <kbd>M</kbd> sound &nbsp; <kbd>U</kbd> km/h · mph</div>
+ </div>
+ <canvas id="gauge" width="460" height="460"></canvas>
+</div>
+<div id="menu"><div id="menu-inner">
+ <div><h1>SLIP<span>ANGLE</span></h1><div class="tag">TYRES · SMOKE · ANGLE</div></div>
+ <div><h2>CHOOSE A LOCATION</h2><div id="maps"></div></div>
+ <div><h2>PAINT</h2><div id="paints"></div></div>
+ <div class="btns"><button class="btn main" id="drive-btn">DRIVE</button><button class="btn" id="reset-btn">RESET CAR</button><button class="btn" id="sound-btn">SOUND: ON</button><span id="menu-best"></span></div>
+ <div class="controls"><span><kbd>↑</kbd> throttle</span><span><kbd>↓</kbd> brake / reverse</span><span><kbd>←</kbd><kbd>→</kbd> steer</span><span><kbd>SPACE</kbd> handbrake</span>
+  <span><kbd>SHIFT</kbd><kbd>CTRL</kbd> gears</span><span><kbd>C</kbd> camera</span><span><kbd>R</kbd> reset</span><span><kbd>ESC</kbd> menu</span></div>
+</div></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

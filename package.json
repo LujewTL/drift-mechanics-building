@@ -1,0 +1,21 @@
+{
+  "name": "slip-angle",
+  "version": "1.0.0",
+  "description": "Slip Angle: a browser drift game",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node test/physics-port.mjs && node test/handling.mjs && node test/feel.mjs && node test/layouts.mjs",
+    "shots": "node test/shots.mjs",
+    "tune": "node test/tune.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "three": "^0.181.0"
+  }
+}
