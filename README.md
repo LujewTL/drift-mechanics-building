@@ -17,15 +17,15 @@ Double-click `Play.cmd`, or run `npm start` and open http://127.0.0.1:5173 (Node
 | ↓ / S | brake, then reverse |
 | ← → / A D | steer |
 | Space | handbrake |
-| Left Shift / E, Left Ctrl / Q | gear up / down (automatic otherwise) |
+| Left Shift / E, Left Ctrl / Q | shift up / down once (the gearbox stays automatic) |
 | C | camera (chase, far chase, hood, bumper) |
 | R | reset car onto the road |
 | M | sound on/off, U km/h / mph, H controls, Esc menu |
 
 Drift technique: turn in with gas (or flick with the handbrake) and the rear steps out; tap the keys to adjust the
 angle, tap the opposite way to counter-steer, hold the opposite way to switch the drift to the other side. Letting go
-of the steering counter-steers by itself (caster). Shifting yourself puts the gearbox in manual until you stop: drop a
-gear or two mid-drift and the rear tyres hook up and drive the car out of the slide.
+of the steering counter-steers by itself (caster). The gearbox is always automatic (up as speed rises, down as a drift
+scrubs speed); a paddle shift just changes gear once, e.g. drop a gear mid-drift for more revs and push.
 
 ## Scoring
 

@@ -72,6 +72,13 @@ export function measure(){
   for(let k=0;k<60;k++){step(S,{up:true});mx=Math.max(mx,Math.abs(slip(S)));}R.moneyShift={gear:r.gearNumber,maxSlip:Math.round(mx),kmh:Math.round(kmh(S))};}
  {const S=enter(90);for(let k=0;k<40;k++)step(S,{up:true,right:true});const a0=Math.abs(slip(S));for(let k=0;k<90;k++)step(S,{});R.liftoff={from:Math.round(a0),to:Math.round(Math.abs(slip(S)))};}
  {const S=mk();let t=0;for(let k=0;k<900;k++){step(S,{up:true});if(!t&&kmh(S)>=100)t=k*dt;}R.zeroTo100=+t.toFixed(2);}
+ // Straight-line pull (reference clips: 64->120 ~3 s, 120->175 ~5 s; owner 2026-11-29: "match DHM, it feels so slow").
+ {const S=mk(),at={};for(let k=0;k<60*25;k++){step(S,{up:true});const v=kmh(S);for(const m of [64,120,175])if(!at[m]&&v>=m)at[m]=k*dt;}R.pull={t64:+(at[64]||99).toFixed(2),d64_120:+((at[120]||99)-(at[64]||0)).toFixed(2),d120_175:+((at[175]||99)-(at[120]||0)).toFixed(2),top:Math.round(kmh(S))};}
+ // Accelerating while drifting (reference: 59 -> 116 km/h in 6 s, sideways in 3rd): a held 30-degree drift gains speed.
+ {const S=enter(70);const hist=[];const v0=kmh(S);let spun=false,inside=0;for(let k=0;k<300;k++){const seen=hist.length>7?hist[hist.length-8]:slip(S),e=seen-30,duty=Math.min(1,Math.max(1/6,Math.abs(e)/18)),inp={up:true};if((k%6)<Math.round(duty*6)){if(e<0)inp.right=true;else inp.left=true;}step(S,inp);const a=slip(S);hist.push(a);if(Math.abs(a)>110)spun=true;if(Math.abs(a-30)<15)inside++;}
+  R.driftGain={from:Math.round(v0),to:Math.round(kmh(S)),inside:+(inside/300).toFixed(2),spun,gear:last.gear};}
+ // Simple inputs: gas + the turn key held after the entry keep a drift going for 4 s (no spin, no straightening).
+ {const S=enter(90);let mn=999,mx=0;for(let k=0;k<240;k++){step(S,{up:true,right:true});const a=Math.abs(slip(S));if(k>30){mn=Math.min(mn,a);mx=Math.max(mx,a);}}R.simpleHold={min:Math.round(mn),max:Math.round(mx),kmh:Math.round(kmh(S))};}
  for(const v of [60,100]){const S=at(v);let mx=0;for(let k=0;k<120;k++){step(S,{up:true,right:true});mx=Math.max(mx,Math.abs(slip(S)));}R['fullLock2s_'+v]=Math.round(mx);}
  {const S=at(40);let mx=0;for(let k=0;k<90;k++){step(S,{right:true,up:kmh(S)<40});mx=Math.max(mx,Math.abs(slip(S)));}R.steerOnly40=+mx.toFixed(1);}
  {const S=mk();let mx=0;for(let k=0;k<60;k++){step(S,{up:true});mx=Math.max(mx,Math.abs(slip(S)));}R.launchStraight=+mx.toFixed(1);}
@@ -90,12 +97,14 @@ export function score(R){
  for(const r of [R.release,R.releaseFast]){band(r.yawDeg,0,15,4);band(Math.abs(r.slip),0,15,4);if(r.spin)p+=8;}
  band(R.moneyShift.gear,1,2,2);band(R.entry140.kmh,110,132,4);band(Math.abs(R.entry140.slip),15,70,2);band(R.entry140.maxSlip,0,95,3);band(R.driftGear,2,3,3);
  // Carry speed through the drift (reference: 60-135 km/h drifts held 10+ s, +-10 km/h per s with the gas).
- for(const [k,lo,hi] of [['hold30',75,115],['hold45',60,105],['holdPowerOver',70,115],['hold30fast',100,140]]){band(R[k].avgKmh,lo,hi,3);band(R[k].endKmh,lo-10,hi+10,2);}
+ for(const [k,lo,hi] of [['hold30',80,145],['hold45',65,130],['holdPowerOver',75,145],['hold30fast',105,165]]){band(R[k].avgKmh,lo,hi,3);band(R[k].endKmh,lo-10,hi+10,2);}
  {const q=R.rpmShift;band(q.before-q.up01,1200,4000,4);band(q.up05,4000,6900,3);band(q.wheelRatio,1.05,1.6,3);}band(R.moneyShift.maxSlip,0,30,3);
  band(R.driftWheelRatio,1.05,1.7,2);
  band(R.down2.slip,0,80,2);band(R.down2.fwdGain-R.downStay.fwdGain,8,99,4);
  band(R.liftoff.to,0,R.liftoff.from+15,2);
- band(R.zeroTo100,4.1,5,3);band(R.fullLock2s_60,25,95,3);band(R.fullLock2s_100,20,95,3);band(R.steerOnly40,0,10,2);band(R.launchStraight,0,3,2);
+ band(R.zeroTo100,2.8,4.2,2);{const q=R.pull;band(q.t64,1.5,2.2,4);band(q.d64_120,2.2,3.0,4);band(q.d120_175,3.5,5.5,3);band(q.top,230,260,2);}
+ {const q=R.driftGain;band(q.to-q.from,30,75,5);band(q.inside,.7,1,4);if(q.spun)p+=8;}
+ {const q=R.simpleHold;band(q.min,12,90,4);band(q.max,0,100,4);}band(R.fullLock2s_60,25,95,3);band(R.fullLock2s_100,20,95,3);band(R.steerOnly40,0,10,2);band(R.launchStraight,0,3,2);
  return +p.toFixed(3);
 }
 if(process.argv[1]&&/feel\.mjs$/.test(process.argv[1])){

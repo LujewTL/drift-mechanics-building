@@ -13,7 +13,7 @@ const at=v=>{const S=mk();for(let t=0;kmh(S)<v&&t<3000;t++)step(S,{up:true});ret
 let fail=0;const check=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)fail++;};
 
 {const S=mk();let t64=0,t120=0,t188=0;for(let k=0;k<60*20;k++){step(S,{up:true});const v=kmh(S);if(!t64&&v>=64)t64=k*dt;if(!t120&&v>=120)t120=k*dt;if(!t188&&v>=188)t188=k*dt;}
- check(t64>2&&t64<3.5,`0-64 km/h in ${t64.toFixed(2)} s`);check(t120-t64>2.2&&t120-t64<3.6,`64-120 in ${(t120-t64).toFixed(2)} s (clip ~3)`);check(t188-t120>4.5&&t188-t120<8,`120-188 in ${(t188-t120).toFixed(2)} s (clip ~7)`);
+ check(t64>1.5&&t64<2.8,`0-64 km/h in ${t64.toFixed(2)} s`);check(t120-t64>1.6&&t120-t64<3.2,`64-120 in ${(t120-t64).toFixed(2)} s (DHM clip ~3)`);check(t188-t120>2.5&&t188-t120<7,`120-188 in ${(t188-t120).toFixed(2)} s`);
  check(kmh(S)>230,`top speed ${kmh(S).toFixed(0)} km/h`);}
 {const S=at(60);let mx=0;for(let k=0;k<60*2;k++){step(S,{up:true,right:true});mx=Math.max(mx,Math.abs(slip(S)));}check(mx>20&&mx<110,`power-over from 60: ${mx.toFixed(0)} deg after 2 s of full lock, no spin (held longer it becomes a donut)`);}
 {const S=at(110);run(S,.35,{up:true,right:true,handbrake:true});const a=Math.abs(slip(S));run(S,1.2,{up:true,right:true});check(a>8&&Math.abs(slip(S))>15,`handbrake entry at 110: ${a.toFixed(0)} deg, held ${Math.abs(slip(S)).toFixed(0)} deg at ${kmh(S).toFixed(0)} km/h`);

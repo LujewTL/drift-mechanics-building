@@ -4,7 +4,7 @@ import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads';
 import os from 'node:os';import fs from 'node:fs';
 const SPACE={muFront:[1.1,1.7],muRear:[1.2,1.75],slideFront:[.8,1],slideRear:[.6,.99],slideFall:[1.2,5],slipPeakDeg:[2,6],yawInertia:[600,3000],
  selfAlign:[0,1.2],lockLowDeg:[24,40],lockMidDeg:[6,22],lockHighDeg:[5,18],steerCurve:[1,2.2],maxLockDeg:[40,62],slideLock:[0,1],steerRate:[5,13],steerReturn:[5,15],
- engineInertia:[.04,.4],upshiftRoadShare:[.5,1],driveline:[500,1600],engineBrakeNm:[10,50],handbrakeForce:[5000,14000],wheelRateDeg:[150,900],scrubG:[0,1.2],releaseGripDelay:[.12,.5],shiftDownRpm:[2800,4600],wheelInertia:[1.2,8],slipPeakLong:[.04,.25],tractionSlipDeg:[3,90],overRevDecel:[10,80]};
+ engineInertia:[.04,.4],upshiftRoadShare:[.5,1],driveline:[500,1600],engineBrakeNm:[10,50],handbrakeForce:[5000,14000],wheelRateDeg:[150,900],scrubG:[0,1.2],releaseGripDelay:[.12,.5],shiftDownRpm:[2800,4600],powerKw:[280,460],longGrip:[1,1.9],wheelInertia:[1.2,8],slipPeakLong:[.04,.25],tractionSlipDeg:[3,90],overRevDecel:[10,80]};
 if(isMainThread){
  const evals=+(process.argv[2]||4000),start=process.argv[3]?JSON.parse(fs.readFileSync(process.argv[3],'utf8')):null;
  const {CAR_DRIVE}=await import('../src/feel-proxy.mjs').catch(()=>import('./feel.mjs'));

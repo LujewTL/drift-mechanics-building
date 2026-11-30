@@ -7,19 +7,19 @@
 const CRASH_SLOW_ACCEL=.5;
 const CAR_DRIVE={
  // Body (SI)
- mass:1300,yawInertia:604.3,cgToFront:1.5548,cgToRear:1.43,cgHeight:.498,loadLag:.06,
+ mass:1300,yawInertia:600.45,cgToFront:1.5548,cgToRear:1.43,cgHeight:.498,loadLag:.06,
  // Tyres
- muFront:1.3793,muRear:1.3999,slipPeakDeg:2.962,slipPeakLong:.068387,slideFront:.98592,slideRear:.69822,slideFall:4.8463,lowSpeedSlip:3,
+ muFront:1.4121,muRear:1.4164,slipPeakDeg:3.0796,longGrip:1.2711,slipPeakLong:.071653,slideFront:.99139,slideRear:.69718,slideFall:5,lowSpeedSlip:3,
  // Engine and transmission (gearTopKmh = road speed at the redline in each gear, rear wheels not slipping)
- powerKw:324.28,idleRpm:900,redlineRpm:7600,shiftUpRpm:7250,shiftDownRpm:2981.8,downshiftLandRpm:6200,manualHoldUpRpm:7550,manualHoldDownRpm:1400,
- gearTopKmh:[72,98,127,163,200,250],overRevDecel:17.307,reverseTopKmh:45,shiftTime:.05,engineInertia:.25767,wheelInertia:3.9201,wheelRadius:.33,
- engineBrakeNm:37.268,upshiftRoadShare:.83873,driveline:923.09,
+ powerKw:381.4,idleRpm:900,redlineRpm:7600,shiftUpRpm:7250,shiftDownRpm:3320.8,downshiftLandRpm:6200,
+ gearTopKmh:[72,98,127,163,200,250],overRevDecel:22.002,reverseTopKmh:45,shiftTime:.05,engineInertia:.29725,wheelInertia:4.4152,wheelRadius:.33,
+ engineBrakeNm:36.151,upshiftRoadShare:.65231,driveline:904.66,
  // Brakes and resistance
- brakeForce:15500,brakeFront:.66,handbrakeForce:9868.1,drag:.72,rolling:180,stopSpeed:.3,maxSpeedKmh:250,
+ brakeForce:15500,brakeFront:.66,handbrakeForce:9409.5,drag:.72,rolling:180,stopSpeed:.3,maxSpeedKmh:250,
  // Steering (lock in degrees: at rest, at 100 km/h, at 200 km/h; selfAlign = how much the wheels follow the slide)
- releaseGripDelay:.14002,wheelRateDeg:421.51,scrubG:.44542,manualHoldTime:3,lockLowDeg:24.012,lockMidDeg:6,lockHighDeg:8.0507,maxLockDeg:47.748,slideLock:0,steerCurve:1.0972,steerRate:13,steerReturn:9.395,selfAlign:.96616,
+ releaseGripDelay:.12353,wheelRateDeg:503.44,scrubG:.41244,paddleRespect:.8,lockLowDeg:24.018,lockMidDeg:6,lockHighDeg:8.0737,maxLockDeg:46.138,slideLock:0,steerCurve:1.143,steerRate:13,steerReturn:7.9476,selfAlign:.95082,
  // Off-road and the skid/drift flags (smoke, sound, remote players)
- offroadGrip:.72,tractionSlipDeg:5.2188,offroadMaxKmh:70,offroadDecelKmhS:35,driftScoreDeg:10,driftScoreKmh:25,skidLong:.25,
+ offroadGrip:.72,tractionSlipDeg:3,offroadMaxKmh:70,offroadDecelKmhS:35,driftScoreDeg:10,driftScoreKmh:25,skidLong:.25,
 };
 const DRIVE_SUBSTEPS=12,DRIVE_UNIT=1;
 function carDriveStep(S,input,world,dt){
@@ -51,25 +51,23 @@ function carDriveStep(S,input,world,dt){
  // ---- Transmission ----
  let shifted=0;
  const rpmOf=(gi,w)=>Math.abs(w)/R*ratio(gi)*30/Math.PI;
- // Automatic gearbox with paddles (owner 2026-11-29): it shifts by itself on road speed; LEFT SHIFT / LEFT CTRL override it
- // and the driver's gear is kept for manualHoldTime seconds after the last paddle press (revs bounce on the limiter),
- // then the automatic takes over again.
- const shiftTo=(gi,manual,upAuto)=>{st.gear=gi;st.cut=C.shiftTime;st.hold=manual?C.manualHoldTime:0;st.settle=upAuto?1:0;};
+ // The gearbox is always automatic (owner 2026-11-29): it shifts up as road speed rises and down as it falls (a drift
+ // scrubbing speed shifts down; wheelspin alone does not shift up). LEFT SHIFT / LEFT CTRL shift once, never refused;
+ // the automatic just will not undo a paddle shift for paddleRespect seconds, then carries on by itself.
+ const shiftTo=(gi,upAuto)=>{st.gear=gi;st.cut=C.shiftTime;st.settle=upAuto?1:0;};
  const roadSpeed=Math.hypot(u,vx*rx+vz*rz);
- if(st.reverse){st.gear=1;st.hold=0;}
+ if(st.reverse){st.gear=1;st.paddleUp=st.paddleDown=0;}
  else{
-  // Paddle shifts are never refused (owner): a downshift that over-revs the engine pulls the rear wheels down to the
-  // limiter over a short moment (overRevDecel), turning wheelspin into revs and grip.
-  if(input.shift>0&&st.gear<G){shiftTo(st.gear+1,true);shifted=1;st.stopT=0;}
-  else if(input.shift<0&&st.gear>1){shiftTo(st.gear-1,true);shifted=-1;st.stopT=0;}
+  // A paddle downshift that over-revs the engine pulls the rear wheels down to the limiter over a short moment
+  // (overRevDecel), turning wheelspin into revs and grip.
+  if(input.shift>0&&st.gear<G){shiftTo(st.gear+1);shifted=1;st.paddleUp=C.paddleRespect;st.paddleDown=0;}
+  else if(input.shift<0&&st.gear>1){shiftTo(st.gear-1);shifted=-1;st.paddleDown=C.paddleRespect;st.paddleUp=0;}
   if(!shifted&&st.cut<=0){
-   // The automatic shifts on road speed (a drift scrubbing speed shifts down, wheelspin alone does not shift up).
-   const manual=st.hold>0,rpm=rpmOf(st.gear,st.w),upAt=manual?C.manualHoldUpRpm:C.shiftUpRpm,downAt=manual?C.manualHoldDownRpm:C.shiftDownRpm;
-   const rpmD=rpmOf(st.gear,roadSpeed);
-   if(!manual&&throttle&&rpm>upAt&&rpmOf(st.gear,roadSpeed)>upAt*C.upshiftRoadShare&&st.gear<G)shiftTo(st.gear+1,false,true);
-   else if(!(st.settle>0)&&rpmD<downAt&&st.gear>1&&rpmOf(st.gear-1,roadSpeed)<C.downshiftLandRpm)shiftTo(st.gear-1,false);
+   const rpm=rpmOf(st.gear,st.w),rpmRoad=rpmOf(st.gear,roadSpeed);
+   if(!(st.paddleDown>0)&&throttle&&rpm>C.shiftUpRpm&&rpmRoad>C.shiftUpRpm*C.upshiftRoadShare&&st.gear<G)shiftTo(st.gear+1,true);
+   else if(!(st.settle>0)&&!(st.paddleUp>0)&&rpmRoad<C.shiftDownRpm&&st.gear>1&&rpmOf(st.gear-1,roadSpeed)<C.downshiftLandRpm)shiftTo(st.gear-1);
   }
-  if(Math.abs(u)<.5&&Math.abs(st.w)<.5&&!throttle){st.stopT=(st.stopT||0)+dt;if(!(st.hold>0)||st.stopT>1.5){st.gear=1;st.hold=0;}}else st.stopT=0;
+  if(Math.abs(u)<.5&&Math.abs(st.w)<.5&&!throttle)st.gear=1;
  }
  const gr=st.reverse?ratioR:ratio(st.gear);
  // Torque curve (fraction of peak torque by RPM fraction), peak power ~ 82% of the redline.
@@ -111,7 +109,9 @@ function carDriveStep(S,input,world,dt){
   // ---- Rear axle (driven, braked, handbrake) ----
   const kap=(st.w-u)/Math.max(Math.abs(u),vMin),alp=vr/Math.max(Math.abs(u),vMin);
   const sx=kap/kPeak,syr=alp/tanPeak,s=Math.hypot(sx,syr),muR=C.muRear*gripMul*Fzr;
-  let Frx=0,Fry=0;if(s>1e-9){const F=muR*curve(Math.min(s,40),C.slideRear);Frx=F*sx/s;Fry=-F*syr/s;}
+  // Friction ellipse: tyres grip more along their rolling direction than sideways (longGrip), which is what launches
+  // the car and lets wheelspin drive it forward while it slides.
+  let Frx=0,Fry=0;if(s>1e-9){const F=muR*curve(Math.min(s,40),C.slideRear);Frx=F*sx/s*C.longGrip;Fry=-F*syr/s;}
   // ---- Engine -> rear wheels ----
   const clutch=!hand&&st.cut<=0,Jnow0=clutch?J:Jfree,slipAngR0=Math.atan(alp);
   let rpmNow=Math.abs(st.w)/R*gr*30/Math.PI;
@@ -151,7 +151,7 @@ function carDriveStep(S,input,world,dt){
   yaw+=r*h;
   rearLong=Frx;rearLat=Fry;frontLat=Fyw;slipAngR=Math.atan(alp);kappa=kap;driveF=Fdrive;
  }
- st.cut=Math.max(0,st.cut-dt);st.hold=Math.max(0,(st.hold||0)-dt);st.settle=Math.max(0,(st.settle||0)-dt);
+ st.cut=Math.max(0,st.cut-dt);st.paddleUp=Math.max(0,(st.paddleUp||0)-dt);st.paddleDown=Math.max(0,(st.paddleDown||0)-dt);st.settle=Math.max(0,(st.settle||0)-dt);
  fx=Math.sin(yaw);fz=-Math.cos(yaw);rx=Math.cos(yaw);rz=Math.sin(yaw);
  u=vx*fx+vz*fz;let v=vx*rx+vz*rz;
  // Off-road speed limit (game rule) and the top speed.
@@ -169,7 +169,7 @@ function carDriveStep(S,input,world,dt){
  S.driftActive=u>0&&kmhOut>C.driftScoreKmh&&Math.abs(slip/D)>C.driftScoreDeg;
   st.pvx=car.vx;st.pvz=car.vz;
  const gear=st.reverse?'R':kmhOut<1&&!up&&!down?'N':String(st.gear);
- return {fwd:u/U,side:v/U,throttle,brake:brakePedal,handbrake:hand,steer:st.steer,skid:sliding||S.driftActive,gear,gearNumber:st.gear,manual:st.hold>0,rpm:Math.round(st.rpm),shifted,grip:1-lim(Math.abs(kappa)/1.5+Math.abs(slipAngR)/(40*D),0,1),kmh:kmhOut,drifting:S.driftActive,wheelKmh:st.w*3.6,slipDeg:slip/D};
+ return {fwd:u/U,side:v/U,throttle,brake:brakePedal,handbrake:hand,steer:st.steer,skid:sliding||S.driftActive,gear,gearNumber:st.gear,rpm:Math.round(st.rpm),shifted,grip:1-lim(Math.abs(kappa)/1.5+Math.abs(slipAngR)/(40*D),0,1),kmh:kmhOut,drifting:S.driftActive,wheelKmh:st.w*3.6,slipDeg:slip/D};
 }
 
 // After a wall hit the driven wheels cannot keep spinning faster than the car now moves.

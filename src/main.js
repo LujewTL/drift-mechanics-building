@@ -149,7 +149,7 @@ let orbit=0;
 function updateCamera(dt,x,z,yaw){
  if(!started){orbit+=dt*.12;const a=yaw+2.4+orbit;camera.fov=50;camera.updateProjectionMatrix();const px=x+Math.sin(a)*8.6,pz=z-Math.cos(a)*8.6,dx=(x-px)/8.6,dz=(z-pz)/8.6;camera.position.set(px,1.7,pz);camera.lookAt(x+dz*3.4,.6,z-dx*3.4);camState.init=false;return;}
  const c=CAMS[save.cam],sp=Math.hypot(S.car.vx,S.car.vz),fx=Math.sin(yaw),fz=-Math.cos(yaw);
- const kmh=sp*3.6;camera.fov=c.fov+Math.min(8,kmh/30);camera.updateProjectionMatrix();
+ const kmh=sp*3.6;camera.fov=c.fov+Math.min(15,kmh/14); // speed widens the view (sense of speed)camera.updateProjectionMatrix();
  if(c.hood||c.bumper){
   const off=c.hood?[.05,1.38,.15]:[0,.55,-2.3];camera.position.set(x+fx*-off[2]+Math.cos(yaw)*off[0],off[1]+car.body.rotation.x*-1,z+fz*-off[2]+Math.sin(yaw)*off[0]);
   camera.lookAt(x+fx*30,off[1]-.4,z+fz*30);camState.init=false;return;
@@ -175,7 +175,6 @@ function drawGauge(){
  g.fillStyle='rgba(255,255,255,.75)';g.font=`600 ${W*.065}px Bahnschrift,"Arial Narrow",sans-serif`;g.textAlign='center';g.textBaseline='middle';
  for(let k=0;k<=8;k++){const a=ang(k*1000),r2=R-W*.085;g.fillText(k,cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);}
  g.fillStyle=lim&&simTick%8<4?'#ff3b30':'#fff';g.font=`700 ${W*.2}px Bahnschrift,"Arial Narrow",sans-serif`;g.fillText(phys.gear,cx,cy-W*.07);
- if(phys.manual){g.fillStyle='#ffb020';g.font=`700 ${W*.07}px Bahnschrift,"Arial Narrow",sans-serif`;g.fillText('M',cx,cy-W*.22);}
  const v=save.mph?phys.kmh/1.609:phys.kmh;g.fillStyle='#fff';g.font=`700 ${W*.15}px Bahnschrift,"Arial Narrow",sans-serif`;g.fillText(Math.round(v),cx,cy+W*.13);
  g.fillStyle='rgba(255,255,255,.6)';g.font=`600 ${W*.055}px Bahnschrift,"Arial Narrow",sans-serif`;g.fillText(save.mph?'MPH':'KM/H',cx,cy+W*.25);
 }
